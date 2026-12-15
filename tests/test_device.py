@@ -81,6 +81,23 @@ async def test_mood_color_ends_scene(lamp: FakeLamp, wl75: WL75Device) -> None:
     assert wl75.mood_scene == 9
 
 
+async def test_turn_off_mood_when_already_off(lamp: FakeLamp, wl75: WL75Device) -> None:
+    await wl75.update()
+    lamp.written.clear()
+    await wl75.turn_off_mood()
+    # the lamp rejects "off" for a mood light that is already off: no switch command
+    assert [p.hex(" ") for p in lamp.written] == ["16", "11", "16"]
+    assert wl75.mood is not None and not wl75.mood.is_on
+
+
+async def test_turn_off_mood_when_on(lamp: FakeLamp, wl75: WL75Device) -> None:
+    await wl75.turn_on_mood()
+    lamp.written.clear()
+    await wl75.turn_off_mood()
+    assert [p.hex(" ") for p in lamp.written] == ["16", "17 00", "11", "16"]
+    assert wl75.mood is not None and not wl75.mood.is_on
+
+
 async def test_retry_after_lost_answer(lamp: FakeLamp, wl75: WL75Device) -> None:
     await wl75.update()
     lamp.written.clear()

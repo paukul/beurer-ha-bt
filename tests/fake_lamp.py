@@ -82,6 +82,8 @@ class FakeLamp:
             case protocol.CMD_LIGHT_BRIGHTNESS:
                 self.light[1] = args[0]
             case protocol.CMD_MOOD_SWITCH:
+                if self.mood[0] == args[0]:
+                    return bytes([code, 0])  # already in that state: rejected (seen on the lamp)
                 self.mood[0] = args[0]
             case protocol.CMD_MOOD_BRIGHTNESS:
                 self.mood[1] = args[0]

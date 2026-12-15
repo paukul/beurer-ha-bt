@@ -173,7 +173,15 @@ class WL75Device:
 
     async def turn_off_mood(self) -> None:
         """Switch the mood light off."""
-        await self._run([protocol.switch_mood(False)])
+        async with self._lock:
+            # Only switch when really on: the lamp rejects "off" (E7 00) for a mood
+            # light that is already off, e.g. on a blanket "turn all lights off".
+            self.mood = MoodState.from_payload(await self._request(protocol.query_mood()))
+            if self.mood.is_on:
+                await self._command(protocol.switch_mood(False))
+            # Main and mood light may influence each other, so refresh both.
+            await self._query_state()
+        self._fire_callbacks()
 
     async def modify_alarm(self, alarm_id: int, change: Callable[[Alarm], Alarm]) -> None:
         """Change an alarm.
